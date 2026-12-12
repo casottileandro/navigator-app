@@ -48,6 +48,8 @@ export interface NavigatorSettings {
     orderWaypointsNeedApproval?: boolean;
     /** Whether the driver may create a new order (+ on Jobs, Home tile, "A new order" in Route's add menu). Off unless the server says so. */
     allowDriverCreateOrders?: boolean;
+    /** Maximum fare a driver can propose, in BRL cents. Zero disables proposals. */
+    fareProposalMaxCents?: number;
     /** What a driver's new order may be (FleetOps → Settings → Navigator App → Drivers who run their own work). */
     driverCreateOrders?: DriverCreateOrderSettings;
 }
@@ -130,6 +132,7 @@ export function useNavigatorSettings(organizationId?: string): NavigatorSettings
                     // Asking dispatch unless the server says an order waypoint applies at once (older servers only take requests).
                     orderWaypointsNeedApproval: (body as Record<string, unknown>)?.driver_order_waypoints_need_approval !== false,
                     allowDriverCreateOrders: (body as Record<string, unknown>)?.allow_driver_create_orders === true,
+                    fareProposalMaxCents: fareMaxOf((body as Record<string, unknown>)?.fare_proposal_max_cents),
                     driverCreateOrders: driverCreateOrdersOf((body as Record<string, unknown>)?.driver_create_orders),
                 };
                 cached = { key, settings: next, at: Date.now() };
@@ -144,6 +147,11 @@ export function useNavigatorSettings(organizationId?: string): NavigatorSettings
     }, [adapter, key]);
 
     return settings;
+}
+
+function fareMaxOf(raw: unknown): number {
+    const amount = Number(raw);
+    return Number.isSafeInteger(amount) && amount > 0 ? amount : 0;
 }
 
 /** What a driver's new order may be, as the server sends it; undefined from an older server. */
