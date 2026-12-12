@@ -97,6 +97,9 @@ const NEVER_QUEUE = [
     /manifests\/[^/]+\/optimize\b/,
     // A new order's road distance and best waypoint order are about now; the create itself queues.
     /navigator\/order-preview\b/,
+    // Fare offers expire after fifteen minutes and require a present passenger decision.
+    // A delayed replay could send a price the driver no longer intends.
+    /navigator\/fare-proposals\b/,
     // Where a new stop would fit is a question about the route as it is now; the add itself queues.
     /manifests\/[^/]+\/stops\?dry_run=1/,
     /*
@@ -243,7 +246,7 @@ export class NavigatorAdapter extends BrowserAdapter {
             url: options.url ?? this.url(path),
             method: upper,
             body: data.body,
-            headers: { ...this.headers, ...this.authHeader(), ...(options.headers ?? {}), ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}) },
+            headers: { ...this.headers, ...this.authHeader(), ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}), ...(options.headers ?? {}) },
             mode: options.mode,
         }).then(
             (json) => json,
