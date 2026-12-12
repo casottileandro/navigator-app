@@ -387,7 +387,7 @@ export function fareProposalInput(draft: NewOrderDraft, maxCents: number): FareP
         [pickup.latitude, dropoff.latitude].some((v) => Math.abs(v) > 90) ||
         [pickup.longitude, dropoff.longitude].some((v) => Math.abs(v) > 180)) return { ok: false, reason: 'route' };
     const typed = (draft.fareAmount ?? '').trim();
-    if (!/^\\d+(?:[.,]\\d{1,2})?$/.test(typed)) return { ok: false, reason: 'amount' };
+    if (!/^\d+(?:[.,]\d{1,2})?$/.test(typed)) return { ok: false, reason: 'amount' };
     const [whole, decimals = ''] = typed.replace(',', '.').split('.');
     const fare = Number(whole) * 100 + Number(decimals.padEnd(2, '0'));
     if (!Number.isSafeInteger(fare) || fare <= 0 || !Number.isSafeInteger(maxCents) || fare > maxCents) return { ok: false, reason: 'amount' };
