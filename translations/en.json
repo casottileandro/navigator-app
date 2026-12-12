@@ -1,5 +1,17 @@
 {
     "newOrder": {
+        "fare": {
+            "amount": "Proposed fare (BRL)",
+            "hint": "Choose a registered passenger and one pickup and drop-off. Maximum: %{limit}. The passenger must accept within 15 minutes.",
+            "send": "Send fare to passenger",
+            "sentTitle": "Fare sent",
+            "sentBody": "The passenger can now accept or decline. The trip starts only after acceptance.",
+            "passenger": "Choose an existing passenger contact.",
+            "route": "Choose exactly one pickup and one drop-off.",
+            "amountError": "Enter a valid fare within the allowed limit.",
+            "failed": "Couldn't confirm the proposal. Check your connection and try again.",
+            "offline": "Connect to send a fare proposal."
+        },
         "title": "New order",
         "saveDraft": "Save draft",
         "stepsLabel": "Steps",
