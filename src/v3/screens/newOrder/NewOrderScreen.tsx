@@ -280,7 +280,7 @@ export function NewOrderScreen({ draftId, from, onClose, onOpenOrder, onOpenStop
         }
         const offer = fareProposalInput(draft, settings.fareProposalMaxCents ?? 0);
         if (!offer.ok) {
-            setFareError(t(`newOrder.fare.${offer.reason}`));
+            setFareError(t(offer.reason === 'amount' ? 'newOrder.fare.amountError' : `newOrder.fare.${offer.reason}`));
             return;
         }
         draftStore.save(draft);
