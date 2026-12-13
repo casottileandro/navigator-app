@@ -278,7 +278,7 @@ export function NewOrderScreen({ draftId, from, onClose, onOpenOrder, onOpenStop
             setFareError(t('newOrder.fare.offline'));
             return;
         }
-        const offer = fareProposalInput(draft, settings.fareProposalMaxCents ?? 0);
+        const offer = fareProposalInput(draft);
         if (!offer.ok) {
             setFareError(t(offer.reason === 'amount' ? 'newOrder.fare.amountError' : `newOrder.fare.${offer.reason}`));
             return;
@@ -392,7 +392,7 @@ export function NewOrderScreen({ draftId, from, onClose, onOpenOrder, onOpenStop
             ]}
             t={t}
         />
-        {(settings.fareProposalMaxCents ?? 0) > 0 ? (
+        {settings.allowDriverFareProposals === true ? (
             <YStack gap={10} padding={14} borderWidth={1} borderColor="$border" borderRadius={16} backgroundColor="$surface">
                 <LabelledInput
                     label={t('newOrder.fare.amount')}
@@ -403,7 +403,7 @@ export function NewOrderScreen({ draftId, from, onClose, onOpenOrder, onOpenStop
                     placeholder="25,00"
                     testID="new-order-fare-amount"
                 />
-                <Note>{t('newOrder.fare.hint', { limit: formatMoney(settings.fareProposalMaxCents ?? 0, 'BRL') })}</Note>
+                <Note>{t('newOrder.fare.hint')}</Note>
                 {fareError ? <StateCard tone="danger" icon="alert" title={fareError} testID="fare-proposal-error" /> : null}
                 <FootButton kind="secondary" label={t('newOrder.fare.send')} onPress={() => void sendFare()} busy={sendingFare} off={!isOnline} testID="fare-proposal-send" />
             </YStack>
