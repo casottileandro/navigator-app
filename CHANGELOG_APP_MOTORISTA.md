@@ -9,3 +9,8 @@
 - Incluídos textos da função nos catálogos existentes e testes para valores, escopo do passageiro, rota, chave estável e ausência de enfileiramento.
 
 Pendente: testar os três aplicativos juntos em ambiente de homologação, oferecer consulta/revogação da proposta ao motorista e concluir a tradução geral do Navigator para português brasileiro.
+
+## 13 de dezembro de 2026 — Sem teto de tarifa
+
+- A proposta agora aparece pela permissão da empresa, sem teto monetário pré-configurado. O motorista informa o preço da corrida concreta; valores positivos e dentro da precisão numérica suportada continuam exigidos.
+- Atualizados testes e textos da função. A referência a um teto na entrada de 12 de dezembro descreve a versão intermediária, já substituída.
