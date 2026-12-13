@@ -2,13 +2,13 @@
     "newOrder": {
         "fare": {
             "amount": "Vorgeschlagener Fahrpreis (BRL)",
-            "hint": "Wählen Sie einen registrierten Fahrgast sowie Start und Ziel. Höchstbetrag: %{limit}. Annahme binnen 15 Minuten.",
+            "hint": "Wählen Sie einen registrierten Fahrgast sowie Start und Ziel. Annahme binnen 15 Minuten.",
             "send": "Fahrpreis an Fahrgast senden",
             "sentTitle": "Fahrpreis gesendet",
             "sentBody": "Der Fahrgast kann annehmen oder ablehnen. Die Fahrt beginnt erst nach Annahme.",
             "passenger": "Wählen Sie einen registrierten Fahrgast.",
             "route": "Wählen Sie genau einen Start und ein Ziel.",
-            "amountError": "Geben Sie einen gültigen Fahrpreis innerhalb der Grenze ein.",
+            "amountError": "Geben Sie einen gültigen Fahrpreis über null ein.",
             "failed": "Angebot konnte nicht bestätigt werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
             "offline": "Verbinden Sie sich, um einen Fahrpreis zu senden."
         },
