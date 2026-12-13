@@ -1,5 +1,17 @@
 {
     "newOrder": {
+        "fare": {
+            "amount": "Tarif proposé (BRL)",
+            "hint": "Choisissez un passager inscrit, un départ et une arrivée. Il doit accepter sous 15 minutes.",
+            "send": "Envoyer le tarif au passager",
+            "sentTitle": "Tarif envoyé",
+            "sentBody": "Le passager peut accepter ou refuser. Le trajet commence après son accord.",
+            "passenger": "Choisissez un passager inscrit.",
+            "route": "Choisissez un départ et une arrivée.",
+            "amountError": "Saisissez un tarif valide supérieur à zéro.",
+            "failed": "Impossible de confirmer la proposition. Vérifiez la connexion et réessayez.",
+            "offline": "Connectez-vous pour envoyer une proposition."
+        },
         "title": "Nouvelle commande",
         "saveDraft": "Enregistrer le brouillon",
         "stepsLabel": "Étapes",

@@ -22,6 +22,7 @@ import { useTranslation } from '../../i18n/useTranslation';
 import { useNavigatorSettings } from '../../data/useNavigatorSettings';
 import { usePlaceSearch } from '../../data/useRouteStops';
 import { useDeviceLocation, useSync } from '../../shell';
+import { useFleetbase, isQueuedAck } from '../../api';
 import { useSettings } from '../../settings';
 import { formatMoney } from '../../format';
 import { CustomerStep, dropoffsOf, ItemsStep, proofLine, TypeStep, WaypointsStep, WhenStep } from './Steps';
@@ -30,8 +31,8 @@ import { MapPicker } from './MapPicker';
 import { CustomerScreen, ItemDestinationSheet, customerLine, placeTitle } from './CustomerPicker';
 import { ItemScan } from './ItemScan';
 import { ResultView, type Result } from './ResultView';
-import { FootButton, NewOrderHeader, Note, PillButton, RoundBack, StateCard, StepBars } from './parts';
-import { draftStore, emptyDraft, hasContent, hasCustomer, minorOf, missingFieldsOf, newWaypointKey, proofsOf, STEPS, draftText, type DraftPlace, type NewOrderDraft, type WaypointRole } from './model';
+import { FootButton, LabelledInput, NewOrderHeader, Note, PillButton, RoundBack, StateCard, StepBars } from './parts';
+import { draftStore, emptyDraft, fareProposalInput, hasContent, hasCustomer, minorOf, missingFieldsOf, newWaypointKey, proofsOf, STEPS, draftText, type DraftPlace, type NewOrderDraft, type WaypointRole } from './model';
 import { hereOf, useBestOrder, useCreateOrder, useDrafts, useOrderTypes, useRoutePreview } from './useNewOrder';
 import { useTopInset } from '../../navigation/useTopInset';
 
@@ -54,6 +55,7 @@ export function NewOrderScreen({ draftId, from, onClose, onOpenOrder, onOpenStop
     const { t } = useTranslation();
     const insets = useSafeAreaInsets();
     const { isOnline } = useSync();
+    const { adapter } = useFleetbase();
     const { units } = useSettings();
     const settings = useNavigatorSettings();
     const options = settings.driverCreateOrders;
@@ -71,6 +73,10 @@ export function NewOrderScreen({ draftId, from, onClose, onOpenOrder, onOpenStop
     const [step, setStep] = useState(0);
     const [showNeeded, setShowNeeded] = useState(false);
     const [result, setResult] = useState<Result | null>(null);
+    const [fareSent, setFareSent] = useState(false);
+    const [fareError, setFareError] = useState<string | null>(null);
+    const [sendingFare, setSendingFare] = useState(false);
+    const fareBusy = useRef(false);
     const [serverCashLimit, setServerCashLimit] = useState<number | null>(null);
     const [placeSheet, setPlaceSheet] = useState<{ index: number | 'new' } | null>(null);
     // Pick on the map: the place sheet closes first, then the map opens (one modal at a time on iOS).
@@ -265,6 +271,37 @@ export function NewOrderScreen({ draftId, from, onClose, onOpenOrder, onOpenStop
         }
     };
 
+    const sendFare = async () => {
+        if (fareBusy.current) return;
+        setFareError(null);
+        if (!isOnline) {
+            setFareError(t('newOrder.fare.offline'));
+            return;
+        }
+        const offer = fareProposalInput(draft);
+        if (!offer.ok) {
+            setFareError(t(offer.reason === 'amount' ? 'newOrder.fare.amountError' : `newOrder.fare.${offer.reason}`));
+            return;
+        }
+        draftStore.save(draft);
+        fareBusy.current = true;
+        setSendingFare(true);
+        try {
+            const raw = await adapter.post('navigator/fare-proposals', offer.body, { headers: { 'Idempotency-Key': offer.key } });
+            if (isQueuedAck(raw)) throw new Error('A live fare offer must not be queued.');
+            const row = ((raw as { data?: unknown })?.data ?? raw) as { id?: string; status?: string };
+            if (!row?.id || row.status !== 'pending') throw new Error('The proposal was not confirmed.');
+            draftStore.remove(draft.id);
+            setFareSent(true);
+        } catch {
+            // The draft and its key remain for a safe retry after a lost response.
+            setFareError(t('newOrder.fare.failed'));
+        } finally {
+            fareBusy.current = false;
+            setSendingFare(false);
+        }
+    };
+
     const close = () => {
         // A form left with nothing in it, or one never saved as a draft, is let go; a saved draft stays.
         if (!draftStore.get(draft.id) || !hasContent(draft)) draftStore.remove(draft.id);
@@ -299,6 +336,8 @@ export function NewOrderScreen({ draftId, from, onClose, onOpenOrder, onOpenStop
             onTryAgain={() => void submit(false)}
             t={t}
         />
+    ) : fareSent ? (
+        <StateCard tone="success" icon="tick" title={t('newOrder.fare.sentTitle')} body={t('newOrder.fare.sentBody')} testID="fare-proposal-sent" />
     ) : !allowed ? (
         <YStack gap={10} testID="new-order-option-off">
             <StateCard tone="danger" icon="alert" title={t('newOrder.states.notAllowed.title')} body={hasContent(draft) ? t('newOrder.states.notAllowed.body') : t('newOrder.states.notAllowed.off')} />
@@ -339,6 +378,7 @@ export function NewOrderScreen({ draftId, from, onClose, onOpenOrder, onOpenStop
     ) : STEPS[step] === 'customer' ? (
         <CustomerStep draft={draft} onChange={update} isOnline={isOnline} onOpenCustomer={(target, typed) => setCustomerFor({ target, typed: target === 'order' ? (typed ?? '') : null })} trackingText={options?.sendTrackingLink !== false} allowCod={options?.allowCod === true} codLimit={options?.codLimit ?? null} currency={currency} serverCashLimit={serverCashLimit} t={t} />
     ) : (
+        <YStack gap={16}>
         <WhenStep
             draft={draft}
             onChange={update}
@@ -352,9 +392,26 @@ export function NewOrderScreen({ draftId, from, onClose, onOpenOrder, onOpenStop
             ]}
             t={t}
         />
+        {settings.allowDriverFareProposals === true ? (
+            <YStack gap={10} padding={14} borderWidth={1} borderColor="$border" borderRadius={16} backgroundColor="$surface">
+                <LabelledInput
+                    label={t('newOrder.fare.amount')}
+                    value={draft.fareAmount ?? ''}
+                    onChangeText={(fareAmount) => { update({ fareAmount }); setFareError(null); }}
+                    keyboardType="decimal-pad"
+                    autoCapitalize="none"
+                    placeholder="25,00"
+                    testID="new-order-fare-amount"
+                />
+                <Note>{t('newOrder.fare.hint')}</Note>
+                {fareError ? <StateCard tone="danger" icon="alert" title={fareError} testID="fare-proposal-error" /> : null}
+                <FootButton kind="secondary" label={t('newOrder.fare.send')} onPress={() => void sendFare()} busy={sendingFare} off={!isOnline} testID="fare-proposal-send" />
+            </YStack>
+        ) : null}
+        </YStack>
     );
 
-    const showForm = !result && allowed;
+    const showForm = !result && !fareSent && allowed;
     return (
         <YStack flex={1} backgroundColor="$background" paddingTop={topInset + 8} testID="new-order-screen">
             <YStack paddingHorizontal={16} gap={14}>
@@ -363,7 +420,7 @@ export function NewOrderScreen({ draftId, from, onClose, onOpenOrder, onOpenStop
                         showForm && step > 0 ? (
                             <RoundBack icon="back" label={t('newOrder.backTo', { step: stepNames[step - 1].label })} onPress={() => setStep(step - 1)} testID="new-order-back" />
                         ) : (
-                            <RoundBack icon="close" label={t('common.close')} onPress={result?.kind === 'created' || result?.kind === 'queued' ? onClose : close} testID="new-order-close" />
+                            <RoundBack icon="close" label={t('common.close')} onPress={fareSent || result?.kind === 'created' || result?.kind === 'queued' ? onClose : close} testID="new-order-close" />
                         )
                     }
                     title={t('newOrder.title')}

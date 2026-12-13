@@ -69,6 +69,19 @@ describe('NavigatorAdapter idempotency', () => {
         expect(headerOf('Idempotency-Key')).toBeNull();
     });
 
+    it('honours a stable key for retrying a live fare proposal', async () => {
+        fetchMock.mockResolvedValue(ok());
+        await make().post('navigator/fare-proposals', {}, { headers: { 'Idempotency-Key': 'driver-fare-draft_1' } });
+        expect(headerOf('Idempotency-Key')).toBe('driver-fare-draft_1');
+    });
+
+    it('never queues an expiring fare proposal after a transport failure', async () => {
+        fetchMock.mockRejectedValue(new TypeError('offline'));
+        const queue = new MutationQueue();
+        await expect(make({ queue }).post('navigator/fare-proposals', {})).rejects.toBeInstanceOf(ApiError);
+        expect(queue.snapshot().pendingCount).toBe(0);
+    });
+
     it('uses a distinct key per distinct mutation', async () => {
         fetchMock.mockResolvedValue(ok());
         const a = make();
