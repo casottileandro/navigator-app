@@ -379,7 +379,7 @@ export type FareProposalValidation =
     | { ok: true; body: { customer_id: string; fare_amount: number; pickup: { latitude: number; longitude: number; label: string }; dropoff: { latitude: number; longitude: number; label: string } }; key: string }
     | { ok: false; reason: 'passenger' | 'route' | 'amount' };
 
-export function fareProposalInput(draft: NewOrderDraft, maxCents: number): FareProposalValidation {
+export function fareProposalInput(draft: NewOrderDraft): FareProposalValidation {
     if (!draft.customer.id || draft.customer.kind === 'vendor') return { ok: false, reason: 'passenger' };
     const [pickup, dropoff] = draft.waypoints;
     if (draft.waypoints.length !== 2 || !pickup || !dropoff ||
@@ -390,7 +390,7 @@ export function fareProposalInput(draft: NewOrderDraft, maxCents: number): FareP
     if (!/^\d+(?:[.,]\d{1,2})?$/.test(typed)) return { ok: false, reason: 'amount' };
     const [whole, decimals = ''] = typed.replace(',', '.').split('.');
     const fare = Number(whole) * 100 + Number(decimals.padEnd(2, '0'));
-    if (!Number.isSafeInteger(fare) || fare <= 0 || !Number.isSafeInteger(maxCents) || fare > maxCents) return { ok: false, reason: 'amount' };
+    if (!Number.isSafeInteger(fare) || fare <= 0) return { ok: false, reason: 'amount' };
     const asPoint = (place: DraftPlace) => ({ latitude: place.latitude, longitude: place.longitude, label: (place.name || place.address || `${place.latitude}, ${place.longitude}`).trim() });
     return { ok: true, key: `driver-fare-${draft.id}`, body: { customer_id: draft.customer.id, fare_amount: fare, pickup: asPoint(pickup), dropoff: asPoint(dropoff) } };
 }
