@@ -2,13 +2,13 @@
     "newOrder": {
         "fare": {
             "amount": "Tarifa propuesta (BRL)",
-            "hint": "Elige un pasajero registrado, un origen y un destino. Máximo: %{limit}. Debe aceptar en 15 minutos.",
+            "hint": "Elige un pasajero registrado, un origen y un destino. Debe aceptar en 15 minutos.",
             "send": "Enviar tarifa al pasajero",
             "sentTitle": "Tarifa enviada",
             "sentBody": "El pasajero puede aceptar o rechazar. El viaje comienza después de aceptar.",
             "passenger": "Elige un pasajero registrado.",
             "route": "Elige exactamente un origen y un destino.",
-            "amountError": "Introduce una tarifa válida dentro del límite.",
+            "amountError": "Introduce una tarifa válida mayor que cero.",
             "failed": "No se pudo confirmar la propuesta. Revisa la conexión e inténtalo de nuevo.",
             "offline": "Conéctate para enviar una propuesta."
         },
